@@ -61,6 +61,38 @@ def test_cli_xml_flow(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         mock_gen.assert_called_once_with(expected_csv, 2026, 6, output_dir)
 
 
+def test_cli_default_xml_uses_custom_csv_output(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    csv_path = tmp_path / "custom.csv"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "health_monthly_report.py",
+            "--year",
+            "2026",
+            "--month",
+            "6",
+            "--csv-output",
+            str(csv_path),
+        ],
+    )
+
+    with (
+        patch("cli.health_monthly_report.validate_inputs") as mock_val,
+        patch("cli.health_monthly_report.preprocess_xml_to_csv") as mock_pre,
+        patch("cli.health_monthly_report.generate_report") as mock_gen,
+    ):
+        mock_gen.return_value = tmp_path / "report.html"
+        assert main() == 0
+
+    mock_val.assert_called_once_with(Path("export.xml"))
+    mock_pre.assert_called_once_with(Path("export.xml"), 2026, 6, csv_path)
+    mock_gen.assert_called_once_with(csv_path, 2026, 6, Path("output"))
+
+
 def test_cli_csv_flow(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     csv_path = tmp_path / "health_metrics.csv"
     csv_path.write_text(

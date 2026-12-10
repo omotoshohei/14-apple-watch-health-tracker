@@ -53,29 +53,14 @@ def main() -> int:
         print("Error: Cannot specify --preprocess-only when reading from --csv.")
         return 1
 
-    # Determine execution mode and inputs
-    is_xml_input = True
-    input_xml = args.xml
-    input_csv = args.csv
-
-    if input_csv is not None:
-        is_xml_input = False
-    else:
-        # Default to export.xml if neither xml nor csv is specified
-        if input_xml is None:
-            input_xml = Path("export.xml")
-
-    # Resolve CSV path
-    if is_xml_input:
-        if args.csv_output is not None:
-            csv_path = args.csv_output
-        else:
-            csv_path = Path("data/preprocess") / f"health_metrics_{args.year}_{args.month:02d}.csv"
-    else:
-        csv_path = input_csv
+    csv_path = args.csv
 
     try:
-        if is_xml_input:
+        if csv_path is None:
+            input_xml = args.xml or Path("export.xml")
+            csv_path = args.csv_output or (
+                Path("data/preprocess") / f"health_metrics_{args.year}_{args.month:02d}.csv"
+            )
             validate_inputs(input_xml)
             print(f"Preprocessing XML data from {input_xml}...")
             preprocess_xml_to_csv(input_xml, args.year, args.month, csv_path)
